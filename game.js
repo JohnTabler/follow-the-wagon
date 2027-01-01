@@ -1,6 +1,7 @@
 // Prove Up: the screens. Rules and story are in game-story.js, pictures in game-art.js.
 // Uses $, db, save, go, draw, toast and esc from app.js, which loads after this file.
 const GAME=(()=>{const {FAMS,E,ENDS}=GS,{SC,block}=GA,KEYS=Object.keys(ENDS);
+const quiet=matchMedia('(prefers-reduced-motion:reduce)'),still=()=>quiet.matches,calm=()=>document.documentElement.classList.toggle('mo',!still());calm();if(quiet.addEventListener)quiet.addEventListener('change',calm);
 let mode='',sel=[],tm=0,frame=0,n=0,ends=0,at=null,sure=false;
 const G=()=>{if(!db.game||!db.game.won)db.game={S:null,won:{}};return db.game;};
 const wins=()=>KEYS.filter(k=>G().won[k]).length;
@@ -28,7 +29,7 @@ function finish(S){const e=ENDS[S.end],left=KEYS.filter(k=>!G().won[k]),own=S.fa
  <h2>Your diary</h2><p>The game wrote this from your choices.</p>${btn('keep',S.kept?'It is in your journal':'Put it in my journal','plain')}<div class="gdiary">${S.log.map(([w,d])=>{const h=w===last?'':`<b>${w}</b>`;last=w;return h+`<p>${d}</p>`;}).join('')}</div>${btn('title','Back to the start','plain')}`);}
 function play(){const S=G().S;if(!S)return title();if(S.end)return finish(S);
  const e=GS.scene(S),pic=SC(e.pic,S,e.t);
- if(S.res)return page(S.res.a?SC(S.res.a,S,S.res.did):pic,`${head(e)}<p class="did">${S.res.did}</p><p class="out">${say(S.res.o,S)}</p>${chg(S.res.d)}${S.res.real?'<p class="same">This is how it goes in Laura’s story.</p>':''}${btn('next',S.i===S.q.length-1?'See how it ends':'Go on')}${S.res.a?'<button class="again" data-act="game" data-a="again">Watch that again</button>':''}${truth(e)}`,stats(S));
+ if(S.res)return page(S.res.a?`<div class="mwrap" id="mw">${SC(S.res.a,S,S.res.did)}</div><button class="again" data-act="game" data-a="again">${still()?'Watch it move':'Watch that again'}</button>`:pic,`${head(e)}<p class="did">${S.res.did}</p><p class="out">${say(S.res.o,S)}</p>${chg(S.res.d)}${S.res.real?'<p class="same">This is how it goes in Laura’s story.</p>':''}${btn('next',S.i===S.q.length-1?'See how it ends':'Go on')}${truth(e)}`,stats(S));
  if(mode==='ford')return ford(S,e,pic);if(mode==='hay')return hay(S,e,pic);if(PLAY[mode])return PLAY[mode](S,e);
  const txt=`${head(e)}<h1>${e.t}</h1>${S.note?`<p class="gnote">${S.note}</p>`:''}${e.x.map(x=>`<p>${x}</p>`).join('')}`;
  if(e.pick){const O=GS.list(S,e.pick),left=e.n-sel.length;return page(pic,`${txt}<div class="pick">${Object.entries(O).map(([k,o])=>`<button data-act="game" data-a="pick" data-k="${k}" aria-pressed="${sel.includes(k)}">${o[0]}<small>${o[1]}</small></button>`).join('')}</div><button class="btn" data-act="game" data-a="picked" ${left?'disabled':''}>${left?`Choose ${left} more`:e.go}</button>`,stats(S));}
@@ -94,7 +95,8 @@ picked(){GS.picked(G().S,now().pick,sel);sel=[];save();draw();},
 ch(d){const c=now().ch[+d.i];stop();if(c.game)mode=c.game;else GS.settle(G().S,c);save();draw();},
 next(){const S=G().S;if(!S.res)return;GS.next(S);if(S.end)G().won[S.end]=1;save();draw();},
 forded(){const d=Math.abs(at()-.5);done('ford',d<=.07?2:d<=.18?1:0);},fordskip(){done('ford',1);},
-again(){const o=$('.gm .scene');o.replaceWith(o.cloneNode(true));scrollTo(0,0);},
+// Starts the picture over. If the phone is set to remove animations, pictures rest until she asks, then play for a while and stop
+again(d,b){const w=$('#mw'),c=w.cloneNode(true),t=b.textContent;c.className='mwrap re mo';w.replaceWith(c);b.disabled=true;b.textContent='Playing';setTimeout(()=>{b.textContent=t;b.disabled=false;},1200);if(still())setTimeout(()=>c.classList.remove('mo'),9000);},
 gskip(){done(mode,1);},
 jump(){q.go=1;if(!q.y)q.v=310;},
 drop(){if(q.fall)return;q.fall=1;const off=q.n?q.x-q.px:q.x-195,g=Math.abs(off),b=$('#bk'),y=182-q.n*20,x=g<7?q.px:q.x;let c=40;if(g>14)q.bad++;$('#gmsg').textContent=g<7?'Dead straight.':g<=14?'Close enough.':g<45?'A bit crooked.':'Oh dear. Pat it into place.';
